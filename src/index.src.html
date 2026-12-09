@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FotoPulih</title>
+<meta name="claude:search" content="FotoPulih adalah alat web untuk memperbaiki dan mempercantik foto lama langsung di browser. Pengguna menyeret atau memilih foto, lalu cahaya, eksposur, white balance, warna, bayangan, highlight dan ketajaman dianalisis dan diperbaiki otomatis, dengan slider sebelum/sesudah dan tombol unduh. Tampilan biru tua dengan aksen biru. Mirip aplikasi restorasi foto atau auto-enhance.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE everyday tool: calm, trustworthy, a little warm
+   IDEA a photo lab's light table at night: the print lies lit in a navy room, an inspection slip beside it
+   PICTURE the photo itself, before and after under a draggable split line
+   COLOUR navy #0B1F3A ground, deeper #071631 wells, royal blue #2F6FED actions, ice #E6EEFF type
+   TYPE Huxtable (CC0, embedded) for the name and titles + Inter for text
+   LAYOUT laptop: photo 3/5 left, slip 2/5 right; phone: title, photo, buttons, slip */
+@font-face{font-family:"Huxtable";src:url("data:font/otf;base64,/*FONT*/") format("opentype");font-display:swap}
+:root{color-scheme:dark;--bg:#0B1F3A;--deep:#071631;--panel:#0F2747;--line:#24467A;--blue:#2F6FED;--blue2:#6C9BFF;--ice:#E6EEFF;--mut:#A9BCDD;--ink:#F5F8FF;--disp:"Huxtable",Rockwell,Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--disp);font-weight:400;letter-spacing:-.01em;line-height:1.05;margin:0;text-wrap:balance}
+button,label.btn{font:inherit}
+:focus-visible{outline:3px solid var(--blue2);outline-offset:3px;border-radius:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px max(4vw,16px);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-size:26px;color:var(--ink);text-decoration:none}
+.logo svg{width:34px;height:34px;flex:none}
+.pill{display:flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid var(--line);border-radius:999px;color:var(--ice);font-size:14px;background:var(--deep)}
+.pill svg{width:16px;height:16px;flex:none}
+</style>
+<header class="top">
+  <a class="logo" href="#" aria-label="FotoPulih">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="7" width="30" height="26" rx="5" fill="#2F6FED"/><rect x="7" y="11" width="22" height="18" rx="2" fill="#071631"/><path d="M7 27l7-8 5 5 3-3 7 6v2H7z" fill="#6C9BFF"/><circle cx="23" cy="16" r="2.4" fill="#E6EEFF"/><path d="M34 2l1.5 4 4 1.5-4 1.5L34 13l-1.5-4-4-1.5 4-1.5z" fill="#E6EEFF"/></svg>
+    FotoPulih
+  </a>
+  <span class="pill"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 118 0v2h1v8H3V7h1zm2 0h4V5a2 2 0 10-4 0v2z" fill="currentColor"/></svg>Foto tidak keluar dari perangkatmu</span>
+</header>
+
+<style>
+.bench{padding:clamp(22px,3.5vw,44px) max(4vw,16px) clamp(28px,4vw,56px);max-width:1320px;margin:0 auto}
+.intro{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px 32px;align-items:end;margin-bottom:22px}
+.intro h1{font-size:clamp(34px,4.4vw,52px)}
+.intro p{margin:0;color:var(--mut);max-width:46ch}
+.work{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;align-items:start}
+.light{background:var(--deep);border:1px solid var(--line);border-radius:22px;padding:clamp(12px,1.6vw,20px)}
+.stage{position:relative;display:grid;place-items:center}
+.pane{position:sticky;top:16px}
+.drop{display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;width:100%;min-height:min(58vh,480px);border:2px dashed #3B64A8;border-radius:16px;cursor:pointer;padding:24px;color:var(--ice);background:repeating-linear-gradient(135deg,#0A1D3B 0 14px,#0C2244 14px 28px)}
+.drop svg{width:72px;height:72px}
+.drop b{font-family:var(--disp);font-weight:400;font-size:28px;line-height:1.1}
+.drop span{color:var(--mut)}
+.drop u{color:var(--blue2);text-underline-offset:3px}
+.stage[data-state=empty] .drop{display:flex}
+.stage[data-state=empty]{min-height:min(62vh,520px)}
+.stage[data-state=empty] .compare,.stage[data-state=empty] .busy{display:none}
+.drag .drop,.drag .compare{outline:3px solid var(--blue2);outline-offset:4px}
+.compare{position:relative;width:min(100%,calc(min(62vh,520px) * var(--ar,1.5)));aspect-ratio:var(--ar,1.5);border-radius:10px;overflow:hidden;background:#000;touch-action:pan-y;cursor:ew-resize;user-select:none;box-shadow:0 0 0 6px #F5F8FF,0 18px 40px -18px #000}
+.compare img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+.after{position:absolute;inset:0;clip-path:inset(0 0 0 var(--split,50%))}
+.handle{position:absolute;top:0;bottom:0;left:var(--split,50%);width:0;pointer-events:none}
+.handle::before{content:"";position:absolute;top:0;bottom:0;left:-1.5px;width:3px;background:#F5F8FF;box-shadow:0 0 6px #0008}
+.handle span{position:absolute;top:50%;left:-22px;width:44px;height:44px;margin-top:-22px;border-radius:50%;background:#F5F8FF;box-shadow:0 4px 14px #0007;display:grid;place-items:center}
+.handle svg{width:24px;height:24px}
+.tag{position:absolute;top:10px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;background:#071631CC;color:var(--ice)}
+.tag.l{left:10px}.tag.r{right:10px;background:var(--blue);color:#fff}
+#split{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.compare:has(#split:focus-visible) .handle span{outline:3px solid var(--blue2);outline-offset:3px}
+.busy{position:absolute;inset:0;display:none;place-items:center;pointer-events:none}
+.stage[data-state=busy] .busy{display:grid}
+.stage[data-state=busy] .after,.stage[data-state=busy] .handle,.stage[data-state=busy] .tag{display:none}
+.stage[data-state=busy] .compare img{filter:brightness(.55)}
+.scan{position:absolute;left:0;right:0;height:22%;background:linear-gradient(180deg,transparent,#6C9BFF55 70%,#E6EEFF 98%,transparent);animation:scan 1.4s ease-in-out infinite alternate}
+@keyframes scan{from{top:-22%}to{top:100%}}
+.busy p{position:relative;margin:0;padding:10px 16px;border-radius:12px;background:#071631E6;color:var(--ice);font-weight:600;text-align:center}
+.err{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:#3A1730;color:#FFD9E4}
+.err[hidden]{display:none}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;cursor:pointer;transition:background .15s,transform .15s}
+.btn:hover{background:#163563}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:#3F7CF5}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn svg{width:18px;height:18px}
+.meta{color:var(--mut);font-size:14px;margin-left:auto}
+.sample{margin:10px 0 0;color:var(--mut);font-size:13px}
+</style>
+<main class="bench">
+  <div class="intro">
+    <h1>Foto lama, tampil seperti baru.</h1>
+    <p>Masukkan foto dan perbaikannya langsung berjalan. Cahaya, warna, white balance dan ketajaman dicek satu per satu, lalu dibetulkan seperlunya tanpa mengubah wajah.</p>
+  </div>
+  <div class="work">
+    <div class="pane">
+      <div class="light">
+        <div class="stage" id="stage" data-state="empty">
+          <label class="drop" for="file">
+            <svg viewBox="0 0 72 72" aria-hidden="true"><rect x="8" y="14" width="56" height="44" rx="8" fill="#2F6FED"/><rect x="14" y="20" width="44" height="32" rx="3" fill="#071631"/><path d="M14 48l13-14 9 9 6-6 16 13v2H14z" fill="#6C9BFF"/><circle cx="45" cy="29" r="4" fill="#E6EEFF"/></svg>
+            <b>Seret foto ke sini</b>
+            <span>atau <u>pilih dari galeri</u>, bisa juga tempel (Ctrl+V)</span>
+            <span>JPG, PNG atau WebP</span>
+          </label>
+          <div class="compare" id="compare">
+            <img id="imgBefore" alt="Foto sebelum diperbaiki">
+            <div class="after"><img id="imgAfter" alt="Foto sesudah diperbaiki"></div>
+            <div class="handle"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6" fill="none" stroke="#2F6FED" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+            <span class="tag l">Sebelum</span><span class="tag r">Sesudah</span>
+            <input type="range" id="split" min="0" max="100" value="50" aria-label="Geser untuk membandingkan sebelum dan sesudah">
+          </div>
+          <div class="busy"><div class="scan"></div><p id="busyText">Menganalisis cahaya, warna dan ketajaman…</p></div>
+        </div>
+        <p class="err" id="err" role="alert" hidden></p>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="dl" type="button" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m0 0l-4-4m4 4l4-4M3 14v3h14v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Unduh hasil</button>
+        <label class="btn" for="file">Ganti foto</label>
+        <span class="meta" id="meta" aria-live="polite"></span>
+      </div>
+      <p class="sample" id="sample">Contoh: foto kucing (CC0) yang sengaja dibuat pudar dan menguning. Masukkan fotomu sendiri untuk mencoba.</p>
+      <input type="file" id="file" accept="image/*" hidden>
+    </div>
+
+<style>
+.slip{background:var(--ice);color:#0B1F3A;border-radius:22px;padding:clamp(18px,2vw,26px)}
+.slip h2{font-size:30px}
+.sum{margin:6px 0 14px;color:#33507E;font-size:15px}
+.sum b{color:#0B1F3A}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid #C9D7F2}
+.list li{padding:11px 0;border-bottom:1px solid #C9D7F2}
+.list .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.list .row b{font-weight:600}
+.list p{margin:3px 0 0;font-size:14px;line-height:1.45;color:#33507E}
+.badge{flex:none;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.fixed .badge{background:var(--blue);color:#fff}
+.ok .badge{background:#D3E0FA;color:#23457E}
+.skip .badge{background:transparent;color:#4A6390;border:1px solid #A9BCDD}
+.kept .badge{background:#0B1F3A;color:var(--ice)}
+.list.wait li{opacity:.45}
+.list.wait .badge{background:#D3E0FA;color:#23457E}
+</style>
+    <aside class="slip" aria-labelledby="slipTitle">
+      <h2 id="slipTitle">Hasil analisis</h2>
+      <p class="sum" id="sum">Begitu foto masuk, setiap aspek di bawah dicek otomatis.</p>
+      <ul class="list wait" id="list"></ul>
+    </aside>
+  </div>
+</main>
+
+<style>
+.band{background:var(--deep);border-top:1px solid var(--line);padding:clamp(28px,4vw,56px) max(4vw,16px)}
+.band .in{max-width:1320px;margin:0 auto}
+.band h2{font-size:clamp(28px,3vw,38px);margin-bottom:20px}
+.cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.col{padding:18px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.col svg{width:34px;height:34px;margin-bottom:8px}
+.col h3{font-size:22px;margin-bottom:6px}
+.col p{margin:0;color:var(--mut);font-size:15px}
+.col.no{background:transparent;border-style:dashed}
+.foot{padding:18px max(4vw,16px);color:var(--mut);font-size:13px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between}
+@media (max-width:980px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){.intro,.work{grid-template-columns:minmax(0,1fr)}.pane{position:static}.stage[data-state=empty]{min-height:0}.compare{width:min(100%,calc(56vh * var(--ar,1.5)))}.drop{min-height:300px}}
+@media (max-width:560px){.cols{grid-template-columns:minmax(0,1fr)}.meta{margin-left:0;width:100%}.actions .btn{flex:1 1 140px}.intro h1{font-size:34px}.drop b{font-size:24px}}
+</style>
+<section class="band" aria-labelledby="whyTitle">
+  <div class="in">
+    <h2 id="whyTitle">Kenapa aman dan gratis</h2>
+    <div class="cols">
+      <div class="col"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="5" y="4" width="24" height="26" rx="4" fill="#2F6FED"/><rect x="9" y="8" width="16" height="16" rx="2" fill="#071631"/><circle cx="17" cy="27" r="1.6" fill="#E6EEFF"/></svg><h3>Diproses di perangkatmu</h3><p>Semua perhitungan berjalan di browser. Foto tidak dikirim ke server mana pun, jadi tidak ada pihak lain yang bisa menyimpannya.</p></div>
+      <div class="col"><svg viewBox="0 0 34 34" aria-hidden="true"><ellipse cx="17" cy="8" rx="11" ry="4" fill="#6C9BFF"/><path d="M6 8v18c0 2.2 4.9 4 11 4s11-1.8 11-4V8" fill="none" stroke="#6C9BFF" stroke-width="2.5"/><path d="M5 30L29 4" stroke="#E6EEFF" stroke-width="3" stroke-linecap="round"/></svg><h3>Tanpa database, tanpa akun</h3><p>Tidak ada login dan tidak ada yang tersimpan. Begitu halaman ditutup, foto dan hasilnya hilang, kecuali file yang kamu unduh.</p></div>
+      <div class="col"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="13" fill="#2F6FED"/><path d="M11 17.5l4 4 8-9" fill="none" stroke="#E6EEFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Diperbaiki seperlunya</h3><p>Seperti editor foto profesional: tiap aspek dicek, yang bermasalah dibetulkan dan yang sudah bagus dibiarkan. Wajah dan bentuk tidak diubah.</p></div>
+      <div class="col no"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="13" fill="none" stroke="#A9BCDD" stroke-width="2.5" stroke-dasharray="4 4"/><path d="M12 12l10 10M22 12L12 22" stroke="#A9BCDD" stroke-width="2.5" stroke-linecap="round"/></svg><h3>Yang belum bisa</h3><p>Menghapus objek, menambal sobekan atau goresan, dan mewarnai foto hitam-putih butuh AI generatif, jadi belum ada di versi gratis ini.</p></div>
+    </div>
+  </div>
+</section>
+<footer class="foot"><span>FotoPulih, prototipe.</span><span>Foto besar diperkecil ke 2800 px di sisi terpanjang sebelum diproses.</span></footer>
+
+<script>
+/*ENGINE*/
+</script>
+<script>
+{
+const DEMO = "data:image/jpeg;base64,/*DEMO*/";
+const MAX_SIDE = 2800;
+const $ = id => document.getElementById(id);
+const stage = $("stage"), compare = $("compare"), imgB = $("imgBefore"), imgA = $("imgAfter");
+const list = $("list"), sum = $("sum"), meta = $("meta"), dlBtn = $("dl"), err = $("err"), fileIn = $("file"), split = $("split");
+const ASPECTS = [["lighting","Pencahayaan & kontras"],["exposure","Eksposur"],["wb","White balance"],["shadows","Bayangan"],["highlights","Highlight"],["colors","Warna"],["sharpness","Ketajaman"],["depth","Kedalaman"],["composition","Komposisi & framing"],["distraction","Elemen pengganggu"],["identity","Wajah, tubuh & tekstur"]];
+const BADGE = {fixed:"Diperbaiki", ok:"Sudah bagus", skip:"Tidak diubah", kept:"Dijaga"};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let job = 0, urls = [], result = null, worker = null;
+
+const renderList = (items, waiting) => {
+  list.className = "list" + (waiting ? " wait" : "");
+  list.innerHTML = items.map(it => `<li class="${it.status}"><div class="row"><b>${esc(it.label)}</b><span class="badge">${esc(waiting ? "Menunggu" : BADGE[it.status])}</span></div>${it.note ? `<p>${esc(it.note)}</p>` : ""}</li>`).join("");
+};
+renderList(ASPECTS.map(([key,label]) => ({key, label, status:"ok", note:""})), true);
+
+const setSplit = v => { v = Math.max(0, Math.min(100, v)); compare.style.setProperty("--split", v + "%"); split.value = v; };
+const fromPointer = e => { const r = compare.getBoundingClientRect(); setSplit((e.clientX - r.left) / r.width * 100); };
+let dragging = false;
+compare.addEventListener("pointerdown", e => { if (stage.dataset.state !== "done") return; dragging = true; compare.setPointerCapture(e.pointerId); fromPointer(e); });
+compare.addEventListener("pointermove", e => { if (dragging) fromPointer(e); });
+compare.addEventListener("pointerup", () => { dragging = false; });
+compare.addEventListener("pointercancel", () => { dragging = false; });
+split.addEventListener("input", () => setSplit(+split.value));
+compare.addEventListener("click", () => split.focus({preventScroll:true}));
+
+const makeWorker = () => {
+  try {
+    const src = fpEnhance.toString() + "\n" + boxBlur.toString() +
+      "\nonmessage=function(e){var d=e.data;try{var r=fpEnhance(d.px,d.w,d.h);postMessage({id:d.id,ok:true,px:r.data,report:r.report,ms:r.ms},[r.data.buffer]);}catch(x){postMessage({id:d.id,ok:false,msg:String(x)});}};";
+    const u = URL.createObjectURL(new Blob([src], {type:"text/javascript"}));
+    return new Worker(u);
+  } catch (x) { return null; }
+};
+worker = makeWorker();
+const runEngine = (px, w, h, id) => new Promise((res, rej) => {
+  if (worker) {
+    const on = e => { if (e.data.id !== id) return; worker.removeEventListener("message", on); e.data.ok ? res(e.data) : rej(new Error(e.data.msg)); };
+    worker.addEventListener("message", on);
+    worker.postMessage({id, px, w, h}, [px.buffer]);
+  } else setTimeout(() => { try { const r = fpEnhance(px, w, h); res({px:r.data, report:r.report, ms:r.ms}); } catch (x) { rej(x); } }, 30);
+});
+
+const decode = async blob => {
+  try { return await createImageBitmap(blob, {imageOrientation:"from-image"}); }
+  catch (x) {
+    const u = URL.createObjectURL(blob);
+    try { const im = new Image(); im.src = u; await im.decode(); return im; }
+    finally { URL.revokeObjectURL(u); }
+  }
+};
+const toBlob = (cv, q) => new Promise(r => cv.toBlob(r, "image/jpeg", q));
+const show = state => { stage.dataset.state = state; };
+const setErr = msg => { err.textContent = msg || ""; err.hidden = !msg; };
+const restore = () => { show(result ? "done" : "empty"); dlBtn.disabled = !result; };
+const fmtMs = ms => (ms / 1000).toLocaleString("id-ID", {maximumFractionDigits:1, minimumFractionDigits:1}) + " detik";
+
+async function processBlob(blob, name, isSample) {
+  const id = ++job;
+  $("sample").hidden = !isSample;
+  setErr("");
+  let bmp;
+  try { bmp = await decode(blob); }
+  catch (x) { if (id === job) setErr("Format foto ini belum bisa dibaca browser. Coba simpan ulang sebagai JPG atau PNG."); return; }
+  dlBtn.disabled = true; meta.textContent = "";
+  const sw = bmp.width, sh = bmp.height, sc = Math.min(1, MAX_SIDE / Math.max(sw, sh));
+  const w = Math.max(1, Math.round(sw * sc)), h = Math.max(1, Math.round(sh * sc));
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  const ctx = cv.getContext("2d", {willReadFrequently:true});
+  ctx.drawImage(bmp, 0, 0, w, h); if (bmp.close) bmp.close();
+  const beforeBlob = await toBlob(cv, 0.92);
+  if (id !== job) return;
+  urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
+  const bu = URL.createObjectURL(beforeBlob); urls.push(bu);
+  imgB.src = bu; imgA.removeAttribute("src");
+  compare.style.setProperty("--ar", (w / h).toFixed(4));
+  show("busy"); $("busyText").textContent = "Menganalisis cahaya, warna dan ketajaman…";
+  renderList(ASPECTS.map(([key,label]) => ({key, label, status:"ok", note:""})), true);
+  sum.textContent = "Sedang memeriksa " + w + " × " + h + " piksel…";
+  const px = ctx.getImageData(0, 0, w, h).data;
+  let r;
+  try { r = await runEngine(px, w, h, id); }
+  catch (x) { if (id === job) { result = null; imgB.removeAttribute("src"); restore(); setErr("Foto gagal diproses (" + x.message + "). Coba foto lain atau ukuran yang lebih kecil."); } return; }
+  if (id !== job) return;
+  ctx.putImageData(new ImageData(new Uint8ClampedArray(r.px.buffer || r.px), w, h), 0, 0);
+  const afterBlob = await toBlob(cv, 0.95);
+  if (id !== job) return;
+  const au = URL.createObjectURL(afterBlob); urls.push(au);
+  imgA.src = au;
+  try { await imgA.decode(); } catch (x) {}
+  result = {blob:afterBlob, name:(name || "foto").replace(/\.[^.]+$/, "").replace(/[^\w\- ]+/g, "").trim() || "foto"};
+  setSplit(isSample ? 38 : 50);
+  show("done");
+  renderList(r.report, false);
+  const judged = r.report.filter(x => x.status === "fixed" || x.status === "ok");
+  const fixed = judged.filter(x => x.status === "fixed").length;
+  sum.innerHTML = fixed ? `<b>${fixed} dari ${judged.length} aspek diperbaiki</b>, selesai dalam ${esc(fmtMs(r.ms))}.` : `<b>Foto ini sudah bagus.</b> Tidak ada yang perlu diperbaiki (dicek dalam ${esc(fmtMs(r.ms))}).`;
+  meta.textContent = w + " × " + h + " px" + (sc < 1 ? ", diperkecil dari " + sw + " × " + sh : "");
+  dlBtn.disabled = false;
+}
+
+const take = f => { if (!f) return; if (f.type && !f.type.startsWith("image/")) { setErr("Itu bukan file gambar. Pilih foto JPG, PNG atau WebP."); return; } processBlob(f, f.name, false); };
+fileIn.addEventListener("change", () => { take(fileIn.files[0]); fileIn.value = ""; });
+let depth = 0;
+addEventListener("dragenter", e => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { e.preventDefault(); depth++; stage.classList.add("drag"); } });
+addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; stage.classList.remove("drag"); } });
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => { e.preventDefault(); depth = 0; stage.classList.remove("drag"); take(e.dataTransfer?.files?.[0]); });
+addEventListener("paste", e => { const it = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/")); if (it) take(it.getAsFile()); });
+
+const dlCap = (window.claude && window.claude.use) ? Promise.race([window.claude.use("downloads").catch(() => null), new Promise(r => setTimeout(() => r(null), 4000))]) : Promise.resolve(null);
+dlBtn.addEventListener("click", async () => {
+  if (!result) return;
+  const filename = result.name + "-fotopulih.jpg";
+  const cap = await dlCap;
+  if (cap) {
+    try { await cap.save({filename, data:result.blob}); meta.textContent = "Tersimpan sebagai " + filename; }
+    catch (x) { if (x && x.code !== "declined") meta.textContent = "Tidak bisa mengunduh di tampilan ini. Buka halaman di browser untuk menyimpan."; }
+    return;
+  }
+  const a = document.createElement("a"); a.href = urls[urls.length - 1]; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+});
+
+try {
+  const bin = atob(DEMO.split(",")[1]), arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  processBlob(new Blob([arr], {type:"image/jpeg"}), "contoh-kucing", true);
+} catch (x) {}
+}
+</script>
+</body>
+</html>
