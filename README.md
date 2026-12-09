@@ -1,35 +1,6 @@
-# FotoPulih
+# Enhance Photo
 
 Aplikasi web untuk memperbaiki foto lama secara otomatis. Foto diproses langsung di browser pengguna: tidak dikirim ke server, tidak disimpan di database, dan gratis tanpa batas.
-
-## Isi folder
-
-```
-fotopulih/
-├── index.html          ← file siap online (semua sudah digabung jadi satu)
-├── README.md
-└── src/                ← sumber untuk diedit
-    ├── index.src.html  ← tampilan (HTML + CSS + JavaScript halaman)
-    ├── engine.js       ← mesin perbaikan foto (analisis + koreksi)
-    ├── Huxtable.otf    ← font judul (lisensi CC0)
-    ├── contoh.jpg      ← foto contoh yang tampil saat halaman dibuka
-    └── build.py        ← penggabung semua file di atas menjadi index.html
-```
-
-Untuk dipakai atau di-online-kan, cukup `index.html`. Folder `src` hanya dibutuhkan kalau kamu mau mengubah sesuatu.
-
-## Mencoba di komputer
-
-Klik dua kali `index.html`, maka halaman terbuka di browser dan langsung bisa dipakai. Tidak perlu install apa pun.
-
-## Online gratis dengan GitHub Pages
-
-1. Buat repository baru di GitHub, misalnya `fotopulih` (pilih **Public**).
-2. Unggah `index.html` (boleh sekalian folder `src` dan `README.md`) lewat tombol **Add file → Upload files**, lalu **Commit changes**.
-3. Buka **Settings → Pages**. Di bagian **Branch**, pilih `main` dan folder `/ (root)`, lalu **Save**.
-4. Tunggu 1–2 menit. Alamatnya akan muncul di halaman yang sama, bentuknya `https://namakamu.github.io/fotopulih/`.
-
-Cara lain yang juga gratis: seret folder `fotopulih` ke https://app.netlify.com/drop.
 
 ## Mengubah aplikasi
 
